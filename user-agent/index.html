@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>User-Agent consistency</title>
+
+  <style>
+      #demo { white-space: pre-wrap; font-family: monospace; }
+  </style>
+</head>
+<body>
+<p><a href="../index.html">[Home]</a></p>
+
+<p>Shows how the browser identifies itself in JavaScript. The brand names in navigator.userAgentData should match the User-Agent string. Some bot checks (for example Cloudflare challenges) can reject a browser when they don't match.</p>
+
+<p id="demo">Loading…</p>
+
+<script>
+(async () => {
+  const uad = navigator.userAgentData;
+  const full = uad ? await uad.getHighEntropyValues(['fullVersionList']) : null;
+  document.getElementById('demo').textContent = [
+    'navigator.userAgent:',
+    navigator.userAgent,
+    '',
+    'navigator.userAgentData.brands:',
+    JSON.stringify(uad ? uad.brands : 'not supported', null, 2),
+    '',
+    'fullVersionList:',
+    JSON.stringify(full ? full.fullVersionList : 'not supported', null, 2)
+  ].join('\n');
+})();
+</script>
+
+</body>
+</html>
