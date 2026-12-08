@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WebVTT caption crash test (RenderVTTCue)</title>
 <style>
   body { font: 16px/1.5 -apple-system, system-ui, sans-serif; margin: 24px; max-width: 720px; color: #222; }
@@ -40,6 +40,16 @@
   <p>In WebKit 618 (the system WebKit on macOS 14), <code>RenderVTTCue::backdropBox()</code> casts the caption's first child to a block box, and <code>cueBox()</code> casts the backdrop's first child to an inline box. If either box is another type, the cast stops the web content process. Changing <code>display</code> on the backdrop changes its box type.</p>
   <p>Fixed in WebKit by <a href="https://bugs.webkit.org/show_bug.cgi?id=282277">bug 282277</a> (cueBox, 2024-10-30) and <a href="https://bugs.webkit.org/show_bug.cgi?id=292735">bug 292735</a> (backdropBox, 2025-05-09).</p>
 </details>
+
+
+<hr>
+
+<figure>
+  <img src="webvtt-captions-test.gif" alt="" style="height:148px; width:148px; max-width:100%;">
+  <figcaption>QR code for this page.</figcaption>
+</figure>
+
+
 
 <script>
   // Each variant is one CSS rule on the caption's internal boxes.
