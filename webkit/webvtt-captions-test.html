@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebVTT caption crash test (RenderVTTCue)</title>
+<style>
+  body { font: 16px/1.5 -apple-system, system-ui, sans-serif; margin: 24px; max-width: 720px; color: #222; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { margin: 8px 0; }
+  video { display: block; width: 480px; height: 270px; background: #000; margin: 16px 0; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+  nav a { padding: 8px 16px; border: 1px solid #999; border-radius: 8px; text-decoration: none; color: #222; }
+  nav a.active { background: #222; color: #fff; border-color: #222; }
+  code, pre { font: 14px ui-monospace, Menlo, monospace; }
+  pre { background: #f4f4f4; padding: 8px 16px; border-radius: 8px; white-space: pre-wrap; }
+  #status { font-weight: 600; }
+  details { margin-top: 24px; }
+</style>
+<!-- The CSS for the selected variant is added here by the script below. -->
+<style id="variant-css"></style>
+</head>
+<body>
+<h1>WebVTT caption crash test</h1>
+<p>Plays a short muted video with one caption that stays on screen. Each variant changes how WebKit builds the caption boxes. Pick a variant; the page reloads with it.</p>
+<p>A crash shows as the page reloading by itself and then the browser's "This webpage has crashed" page.</p>
+
+<nav id="variants"></nav>
+
+<p>Variant: <code id="variant-name"></code> · Status: <span id="status">loading</span></p>
+<pre id="variant-rule"></pre>
+
+<video id="v" muted autoplay loop playsinline controls>
+  <source src="data:video/mp4;base64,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MTAgcmM9Y3JmIG1idHJlZT0xIGNyZj0yMy4wIHFjb21wPTAuNjAgcXBtaW49MCBxcG1heD02OSBxcHN0ZXA9NCBpcF9yYXRpbz0xLjQwIGFxPTE6MS4wMACAAAAAzmWIhA////wRRQABCl8cAAQIo4AAgOycnJycnJycnJycnJycnJycnJyddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddeAAAAB0GaID/AeMAAAAAHQZpAP8B4wAAAAAdBmmA/wHjAAAAAB0GagD/AeMAAAAAHQZqgP8B4wAAAAAdBmsA/wHjAAAAAB0Ga4D/AeMAAAAAHQZsAP8B4wAAAAAdBmyA/wHjAAAAAB0GbQD/AeMAAAAAHQZtgP8B4wAAAAAdBm4A/wHjAAAAAB0GboD/AeMAAAAAHQZvAP8B4wAAAAAdBm+A/wHjAAAAAB0GaAD/AeMAAAAAHQZogP8B4wAAAAAdBmkA/wHjAAAAAB0GaYD/AeMAAAAAHQZqAP8B4wAAAAAdBmqA/wHjAAAAAB0GawD/AeMAAAAAHQZrgP8B4wAAAAAdBmwA/wHjAAAAAB0GbID/AeMAAAAAHQZtAP8B4wAAAAAdBm2A/wHjAAAAAB0GbgD/AeMAAAAAHQZugP8B4wAAAAAdBm8A/wHjAAAAAB0Gb4D/AeMAAAAAHQZoAP8B4wAAAAAdBmiA/wHjAAAAAB0GaQD/AeMAAAAAHQZpgP8B4wAAAAAdBmoA/wHjAAAAAB0GaoD/AeMAAAAAHQZrAP8B4wAAAAAdBmuA/wHjAAAAAB0GbAD/AeMAAAAAHQZsgP8B4wAAAAAdBm0A/wHjAAAAAB0GbYD/AeMAAAAAHQZuAP8B4wAAAAAdBm6A/wHjAAAAAB0GbwD/AeMAAAAAHQZvgP8B4wAAAAAdBmgA/wHjAAAAAB0GaID/AeMAAAAAHQZpAP8B4wAAAAAdBmmA/wHjAAAAAB0GagD/AeMAAAAAHQZqgP8B4wAAAAAdBmsA/wHjAAAAAB0Ga4D/AeMAAAAAHQZsAP8B4wAAAAAdBmyA/wHjAAAAAB0GbQD/AeMAAAAAHQZtgP8B4wAAAAAdBm4A/wHjAAAAAB0GboD/AeMAAAAAHQZvAP8B4wAAAAAdBm+A/wHjAAAAAB0GaAD/AeMAAAAAHQZogP8B4wAAAAAdBmkA/wHjAAAAAB0GaYD/AeMAAAAAHQZqAP8B4wAAAAAdBmqA/wHjAAAAAB0GawD/AeMAAAAAHQZrgP8B4wAAAAAdBmwA/wHjAAAAAB0GbID/AeMAAAAAHQZtAP8B4wAAAAAdBm2A/wHjAAAAAB0GbgD/AeMAAAAAHQZugP8B4wAAAAAdBm8A/wHjAAAAAB0Gb4D/AeMAAAAAHQZoAP8B4wAAAAAdBmiA/wHjAAAAAB0GaQD/AeMAAAAAHQZpgP8B4wAAAAAdBmoA/wHjAAAAAB0GaoD/AeMAAAAAHQZrAP8B4wAAAAAdBmuA/wHjAAAAAB0GbAD/AeMAAAAAHQZsgP8B4wAAAAAdBm0A/wHjAAAAAB0GbYD/AeMAAAAAHQZuAP8B4wAAAAAdBm6A/wHjAAAAAB0GbwD/AeMAAAAAHQZvgP8B4wAAAAAdBmgA/wHjAAAAAB0GaIDvAeMAAAAAHQZpAO8B4wAAAAAdBmmA3wHjA" type="video/mp4">
+  <source src="data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAA5PEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggEfTbuMU6uEHFO7a1Osgg457AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECvQAAAAAAAFlSua8KuAQAAAAAAADnXgQFzxYiPZMOV70cqiJyBACK1nIN1bmSIgQCGhVZfVlA4g4EBI+ODhAJiWgDgirCCAUC6gbSagQISVMNn/HNzoGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNjAuMTYuMTAwc3PWY8CLY8WIj2TDle9HKohnyKFFo4dFTkNPREVSRIeUTGF2YzYwLjMxLjEwMiBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjA0LjAwMDAwMDAwMAAfQ7Z1TJPngQCjQJmBAACAUA8AnQEqQAG0AABHCIWFiIWEiAICAnWqAgZmZPcGgWSfa9ubJzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jzh7Jy4A/v5ICv7gzPq7HD+5sc4tkMCjnYEAKACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BAFAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQB4ALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEAoACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BAMgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQDwALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnIEBGACRAgABEBAUYABhYL/QACIAEM1+tck+VgCjnYEBQACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BAWgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQGQALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEBuACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BAeAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQIIALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYECMACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BAlgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQKAALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYECqACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo5yBAtAAkQIAARAQFGAAYWC/0AAiABDNfrXJPlYAo52BAvgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQMgALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEDSACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BA3AAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQOYALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEDwACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BA+gAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQQQALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEEOACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BBGAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOcgQSIAJECAAEQEBRgAGFgv9AAIgAQzX61yT5WAKOdgQSwALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEE2ACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BBQAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQUoALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEFUACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BBXgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQWgALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEFyACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BBfAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQYYALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnIEGQACRAgABEBAUYABhYL/QACIAEM1+tck+VgCjnYEGaACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BBpAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQa4ALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEG4ACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BBwgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQcwALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEHWACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BB4AAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQeoALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEH0ACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo5yBB/gAkQIAARAQFGAAYWC/0AAiABDNfrXJPlYAo52BCCAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQhIALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEIcACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BCJgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQjAALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEI6ACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BCRAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQk4ALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEJYACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BCYgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOcgQmwAJECAAEQEBRgAGFgv9AAIgAQzX61yT5WAKOdgQnYALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEKAACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BCigAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQpQALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEKeACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BCqAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQrIALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEK8ACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BCxgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQtAALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnIELaACRAgABEBAUYABhYL/QACIAEM1+tck+VgCjnYELkACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BC7gAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQvgALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEMCACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BDDAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQxYALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEMgACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BDKgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQzQALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEM+ACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo5yBDSAAkQIAARAQFGAAYWC/0AAiABDNfrXJPlYAo52BDUgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQ1wALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYENmACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BDcAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQ3oALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEOEACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BDjgAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQ5gALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEOiACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BDrAAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOcgQ7YAJECAAEQEBRgAGFgv9AAIgAQzX61yT5WAKOdgQ8AALECAAEQEAAYABhYL/QACIAEM1+tck+VgACjnYEPKACxAgABEBAAGAAYWC/0AAiABDNfrXJPlYAAo52BD1AAsQIAARAQABgAGFgv9AAIgAQzX61yT5WAAKOdgQ94ALECAAEQEAAYABhYL/QACIAEM1+tck+VgAAcU7trkbuPs4EAt4r3gQHxggGg8IED" type="video/webm">
+</video>
+
+<details>
+  <summary>Why these variants</summary>
+  <p>In WebKit 618 (the system WebKit on macOS 14), <code>RenderVTTCue::backdropBox()</code> casts the caption's first child to a block box, and <code>cueBox()</code> casts the backdrop's first child to an inline box. If either box is another type, the cast stops the web content process. Changing <code>display</code> on the backdrop changes its box type.</p>
+  <p>Fixed in WebKit by <a href="https://bugs.webkit.org/show_bug.cgi?id=282277">bug 282277</a> (cueBox, 2024-10-30) and <a href="https://bugs.webkit.org/show_bug.cgi?id=292735">bug 292735</a> (backdropBox, 2025-05-09).</p>
+</details>
+
+<script>
+  // Each variant is one CSS rule on the caption's internal boxes.
+  // "baseline" adds nothing, so it should never crash.
+  const VARIANTS = {
+    'baseline': '',
+    'backdrop-flex': 'video::-webkit-media-text-track-display-backdrop { display: flex !important; }',
+    'backdrop-grid': 'video::-webkit-media-text-track-display-backdrop { display: grid !important; }',
+    'backdrop-table': 'video::-webkit-media-text-track-display-backdrop { display: table !important; }',
+    'backdrop-inline': 'video::-webkit-media-text-track-display-backdrop { display: inline !important; }',
+    'backdrop-contents': 'video::-webkit-media-text-track-display-backdrop { display: contents !important; }',
+    'display-flex': 'video::-webkit-media-text-track-display { display: flex !important; }'
+  };
+
+  const params = new URLSearchParams(location.hash.slice(1));
+  const current = VARIANTS.hasOwnProperty(params.get('v')) ? params.get('v') : 'baseline';
+
+  document.getElementById('variant-css').textContent = VARIANTS[current];
+  document.getElementById('variant-name').textContent = current;
+  document.getElementById('variant-rule').textContent = VARIANTS[current] || '(no extra CSS)';
+
+  // Links reload the page so a crash always belongs to one variant.
+  const nav = document.getElementById('variants');
+  for (const name of Object.keys(VARIANTS)) {
+    const a = document.createElement('a');
+    a.href = '#v=' + name;
+    a.textContent = name;
+    if (name === current) a.className = 'active';
+    a.addEventListener('click', (e) => { e.preventDefault(); location.hash = 'v=' + name; location.reload(); });
+    nav.appendChild(a);
+  }
+
+  // One caption from 0 s to 1 h, from an in-page WebVTT file.
+  const vtt = 'WEBVTT\n\n00:00:00.000 --> 01:00:00.000\nCaption test: if you can read this, captions are on\n';
+  const track = document.createElement('track');
+  track.kind = 'captions';
+  track.label = 'English';
+  track.srclang = 'en';
+  track.default = true;
+  track.src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
+  const video = document.getElementById('v');
+  video.appendChild(track);
+
+  const status = document.getElementById('status');
+  track.addEventListener('load', () => { video.textTracks[0].mode = 'showing'; status.textContent = 'captions loaded'; });
+  track.addEventListener('error', () => { status.textContent = 'caption file failed to load'; });
+  video.addEventListener('playing', () => { status.textContent = 'playing with captions'; });
+  video.play().catch(() => { status.textContent = 'press play to start'; });
+</script>
+</body>
+</html>
