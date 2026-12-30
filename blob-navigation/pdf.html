@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blob Navigation: PDF Tests (P0 to P4)</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; max-width: 40rem;
+         margin: 0 auto; padding: 16px; line-height: 1.5; color: #222; background: #fff; }
+  section { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin: 16px 0; }
+  h2 { margin: 0 0 4px; font-size: 1.1rem; }
+  section p { margin: 4px 0 16px; color: #555; }
+  button { background: #3969EF; color: #fff; border: 0; border-radius: 8px;
+           padding: 12px 24px; font-size: 1rem; }
+  select { font-size: 1rem; padding: 8px; border-radius: 8px; border: 1px solid #767676;
+           background: #fff; color: #222; }
+  label { display: block; margin-top: 16px; }
+  section .status { margin: 8px 0 0; color: #222; min-height: 24px; overflow-wrap: anywhere; }
+  .note { background: #e7f3ff; border-left: 4px solid #3969EF; padding: 16px; }
+  textarea { box-sizing: border-box; width: 100%; height: 240px; font-size: 1rem; padding: 8px;
+             border: 1px solid #767676; border-radius: 8px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+<p><a href="./index.html">See all blob-navigation tests</a></p>
+<h1>Blob Navigation: PDF Tests (P0 to P4)</h1>
+
+<div class="note">
+  Every button should show a PDF that says <strong>PASS</strong>.
+  After each test, come back here and choose what you saw.
+  Leave new tabs open until you finish. If no tab opens, wait 5 seconds before choosing.
+</div>
+
+<section data-id="P0" data-name="Same tab (control)">
+  <h2>P0: same tab (control)</h2>
+  <p>Opens a PDF blob URL in this tab. Use Back to return.</p>
+  <button>Run P0</button>
+</section>
+
+<section data-id="P1" data-name="Blank tab, then PDF">
+  <h2>P1: blank tab, then PDF</h2>
+  <p>Opens a blank tab, then points it at a PDF blob URL.</p>
+  <button>Run P1</button>
+</section>
+
+<section data-id="P2" data-name="PDF directly in new tab">
+  <h2>P2: PDF directly in a new tab</h2>
+  <p>Opens a PDF blob URL in a new tab.</p>
+  <button>Run P2</button>
+</section>
+
+<section data-id="P3" data-name="Same tab, URL revoked">
+  <h2>P3: same tab, URL revoked straight away</h2>
+  <p>Same as P0, but revokes the blob URL straight after navigating. Use Back to return.</p>
+  <button>Run P3</button>
+</section>
+
+<section data-id="P4" data-name="New tab after 3 seconds">
+  <h2>P4: new tab, 3 seconds after the tap</h2>
+  <p>Same as P2, but waits 3 seconds first, like a page waiting for its server.</p>
+  <button>Run P4</button>
+</section>
+
+<h2>Results</h2>
+<textarea id="results" readonly aria-label="Results"></textarea>
+<button id="copy">Copy results</button>
+
+<script>
+  const STORE_KEY = 'pdf-blob-tests';
+  const DELAY_MS = 3000;
+  const sections = Array.from(document.querySelectorAll('section[data-id]'));
+  const openedTabs = {};
+  let state = {};
+
+  // P0 and P3 leave this page, so results have to survive a reload.
+  try { state = JSON.parse(sessionStorage.getItem(STORE_KEY)) || {}; } catch (e) {}
+
+  // Builds a one-page PDF. The xref table needs the exact byte offset of each object,
+  // so keep the text ASCII only (one character = one byte).
+  function pdf(id) {
+    const content = 'BT /F1 64 Tf 0.08 0.34 0.14 rg 60 600 Td (PASS ' + id + ') Tj ET\n' +
+      'BT /F1 24 Tf 0.2 0.2 0.2 rg 60 540 Td (The PDF blob rendered.) Tj ET';
+    const objects = [
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R ' +
+        '/Resources << /Font << /F1 5 0 R >> >> >>',
+      '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream',
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+    ];
+    let out = '%PDF-1.4\n';
+    const offsets = objects.map(function (body, i) {
+      const offset = out.length;
+      out += (i + 1) + ' 0 obj\n' + body + '\nendobj\n';
+      return offset;
+    });
+    const xref = out.length;
+    out += 'xref\n0 ' + (objects.length + 1) + '\n0000000000 65535 f \n';
+    offsets.forEach(function (offset) {
+      out += String(offset).padStart(10, '0') + ' 00000 n \n';
+    });
+    return out + 'trailer\n<< /Size ' + (objects.length + 1) + ' /Root 1 0 R >>\n' +
+      'startxref\n' + xref + '\n%%EOF\n';
+  }
+
+  function blobURL(id) {
+    return URL.createObjectURL(new Blob([pdf(id)], { type: 'application/pdf' }));
+  }
+
+  function update(id, changes) {
+    state[id] = Object.assign({}, state[id], changes);
+    try { sessionStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    render();
+  }
+
+  function render() {
+    const lines = sections.map(function (section) {
+      const saved = state[section.dataset.id] || {};
+      section.querySelector('select').value = saved.seen || '';
+      section.querySelector('.status').textContent = saved.status || '';
+      return section.dataset.id + ' ' + section.dataset.name + ': ' + (saved.seen || 'not recorded') +
+        (saved.status ? ' [' + saved.status + ']' : '');
+    });
+    document.getElementById('results').value = lines.concat('', navigator.userAgent).join('\n');
+  }
+
+  function recordTab(id, w) {
+    // null means the browser refused to open the tab, which is different from a blank tab.
+    if (!w) { update(id, { status: 'window.open returned null: pop-up blocked' }); return; }
+    openedTabs[id] = { w: w, where: '' };
+    update(id, { status: 'window.open returned a tab' });
+    setTimeout(checkTabs, 2000);
+  }
+
+  const tests = {
+    P0: function () { location.href = blobURL('P0'); },
+    P1: function () {
+      const w = window.open('');
+      recordTab('P1', w);
+      if (w) { w.location.href = blobURL('P1'); }
+    },
+    P2: function () { recordTab('P2', window.open(blobURL('P2'), '_blank')); },
+    P3: function () {
+      const url = blobURL('P3');
+      location.href = url;
+      URL.revokeObjectURL(url); // the whole point of P3
+    },
+    P4: function () {
+      update('P4', { status: 'Waiting 3 seconds' });
+      setTimeout(function () {
+        recordTab('P4', window.open(blobURL('P4'), '_blank'));
+      }, DELAY_MS);
+    }
+  };
+
+  // Shows where each opened tab ended up, e.g. still on about:blank.
+  function checkTabs() {
+    Object.keys(openedTabs).forEach(function (id) {
+      const tab = openedTabs[id];
+      let closed = false;
+      try {
+        closed = tab.w.closed;
+        if (!closed) { tab.where = ', tab URL: ' + tab.w.location.href; }
+      } catch (e) {
+        tab.where = ', tab URL not readable';
+      }
+      update(id, { status: 'window.open returned a tab' + tab.where + (closed ? ', now closed' : '') });
+    });
+  }
+
+  sections.forEach(function (section) {
+    const id = section.dataset.id;
+    section.insertAdjacentHTML('beforeend',
+      '<p class="status" role="status"></p>' +
+      '<label>What did you see? <select>' +
+      '<option value="">Choose</option><option>PDF shown</option><option>Blank page</option>' +
+      '<option>Nothing opened</option><option>Download prompt</option><option>Other</option>' +
+      '</select></label>');
+    section.querySelector('button').addEventListener('click', function () {
+      delete openedTabs[id];
+      update(id, { seen: '', status: '' });
+      tests[id]();
+    });
+    section.querySelector('select').addEventListener('change', function (event) {
+      update(id, { seen: event.target.value });
+    });
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') { checkTabs(); }
+  });
+
+  document.getElementById('copy').addEventListener('click', function () {
+    const box = document.getElementById('results');
+    const button = this;
+    box.select();
+    navigator.clipboard.writeText(box.value).then(function () {
+      button.textContent = 'Copied';
+      setTimeout(function () { button.textContent = 'Copy results'; }, 2000);
+    }, function () {
+      button.textContent = 'Copy failed: copy the text above';
+    });
+  });
+
+  render();
+</script>
+</body>
+</html>
