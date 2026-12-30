@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Blob Navigation: PDF Tests (P0 to P4)</title>
+<title>Blob Navigation: PDF Tests (P0 to P6)</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; max-width: 40rem;
          margin: 0 auto; padding: 16px; line-height: 1.5; color: #222; background: #fff; }
@@ -23,7 +23,7 @@
 </head>
 <body>
 <p><a href="./index.html">See all blob-navigation tests</a></p>
-<h1>Blob Navigation: PDF Tests (P0 to P4)</h1>
+<h1>Blob Navigation: PDF Tests (P0 to P6)</h1>
 
 <div class="note">
   Every button should show a PDF that says <strong>PASS</strong>.
@@ -61,6 +61,18 @@
   <button>Run P4</button>
 </section>
 
+<section data-id="P5" data-name="New tab, URL revoked">
+  <h2>P5: new tab, URL revoked straight away</h2>
+  <p>Same as P2, but revokes the blob URL straight after opening the tab.</p>
+  <button>Run P5</button>
+</section>
+
+<section data-id="P6" data-name="Blank tab, PDF after 3 seconds">
+  <h2>P6: blank tab, PDF 3 seconds later</h2>
+  <p>Same as P1, but waits 3 seconds before loading the PDF. Stay on the new tab for 10 seconds.</p>
+  <button>Run P6</button>
+</section>
+
 <h2>Results</h2>
 <textarea id="results" readonly aria-label="Results"></textarea>
 <button id="copy">Copy results</button>
@@ -72,6 +84,7 @@
   <img src="pdf.gif" alt="" style="height:148px; width:148px; max-width:100%;">
   <figcaption>QR code for this page.</figcaption>
 </figure>
+
 
 
 <script>
@@ -136,7 +149,7 @@
   function recordTab(id, w) {
     // null means the browser refused to open the tab, which is different from a blank tab.
     if (!w) { update(id, { status: 'window.open returned null: pop-up blocked' }); return; }
-    openedTabs[id] = { w: w, where: '' };
+    openedTabs[id] = { w: w, where: '', note: '' };
     update(id, { status: 'window.open returned a tab' });
     setTimeout(checkTabs, 2000);
   }
@@ -159,6 +172,23 @@
       setTimeout(function () {
         recordTab('P4', window.open(blobURL('P4'), '_blank'));
       }, DELAY_MS);
+    },
+    P5: function () {
+      const url = blobURL('P5');
+      recordTab('P5', window.open(url, '_blank'));
+      URL.revokeObjectURL(url); // the whole point of P5
+    },
+    P6: function () {
+      const w = window.open('');
+      const start = Date.now();
+      recordTab('P6', w);
+      if (!w) { return; }
+      setTimeout(function () {
+        w.location.href = blobURL('P6');
+        // Much more than 3 seconds means the browser paused this page in the background.
+        openedTabs.P6.note = ', PDF sent after ' + ((Date.now() - start) / 1000).toFixed(1) + ' s';
+        setTimeout(checkTabs, 1000);
+      }, DELAY_MS);
     }
   };
 
@@ -173,7 +203,7 @@
       } catch (e) {
         tab.where = ', tab URL not readable';
       }
-      update(id, { status: 'window.open returned a tab' + tab.where + (closed ? ', now closed' : '') });
+      update(id, { status: 'window.open returned a tab' + tab.where + tab.note + (closed ? ', now closed' : '') });
     });
   }
 
